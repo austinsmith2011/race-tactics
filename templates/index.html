@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan Your Race</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚴</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"DM Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            base: {
+              50:  '#e8eaf0',
+              100: '#c8ccd6',
+              200: '#9ba1b3',
+              300: '#7b8298',
+              400: '#5c637d',
+              500: '#3d4560',
+              600: '#2a3148',
+              700: '#1c2236',
+              800: '#131825',
+              900: '#0c1018',
+              950: '#080b11',
+            },
+            sage:  { 300: '#a3b48e', 400: '#8a9a72', 500: '#6d7d56', 600: '#586845' },
+            clay:  { 300: '#c4917a', 400: '#b07058', 500: '#965a44', 600: '#7a4636' },
+            sand:  { 300: '#d4c09e', 400: '#bfa67a', 500: '#a58d62', 600: '#88734e' },
+            slate: { 300: '#9eaab5', 400: '#7e8d9a', 500: '#647380', 600: '#4e5d68' },
+          },
+          borderRadius: {
+            'sm': '2px',
+            'DEFAULT': '2px',
+            'md': '2px',
+            'lg': '2px',
+            'full': '9999px',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-base-950 text-base-50 min-h-screen font-sans">
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- Input Form -->
+    <section id="input-section">
+      <div class="bg-base-900 border border-base-700/40 rounded-lg p-6 md:p-8">
+        <h2 class="text-xl font-semibold mb-1 text-base-50">Analyze Your Race</h2>
+        <p class="text-base-300 text-sm mb-6">Enter your race details and we'll generate a tactical briefing.</p>
+
+        <form id="analyze-form" class="space-y-5">
+          <!-- Route -->
+          <div>
+            <label class="block text-sm font-medium text-base-200 mb-1.5">Route</label>
+            <input type="url" name="route_url" id="route-url" placeholder="RideWithGPS URL (e.g. ridewithgps.com/routes/12345)"
+              class="w-full bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm placeholder-base-500 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition text-base-100">
+            <div class="mt-2 flex items-center gap-3">
+              <span class="text-xs text-base-500">or</span>
+              <label class="cursor-pointer text-xs font-medium text-sand-400 hover:text-sand-300 transition">
+                Upload GPX file
+                <input type="file" name="gpx_file" id="gpx-file" accept=".gpx" class="hidden">
+              </label>
+              <span id="gpx-filename" class="text-xs text-base-400"></span>
+            </div>
+          </div>
+
+          <!-- BikeReg -->
+          <div>
+            <label class="block text-sm font-medium text-base-200 mb-1.5">BikeReg URL <span class="text-base-500 font-normal">(optional)</span></label>
+            <div class="flex gap-2">
+              <input type="url" name="bikereg_url" id="bikereg-url" placeholder="bikereg.com/your-race"
+                class="flex-1 bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm placeholder-base-500 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition text-base-100">
+              <button type="button" id="load-categories-btn"
+                class="hidden shrink-0 bg-base-700 hover:bg-base-600 text-base-200 text-xs font-medium rounded-md px-4 py-2.5 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                Load categories
+              </button>
+            </div>
+            <div id="bikereg-category-wrap" class="hidden mt-2">
+              <select name="bikereg_category_id" id="bikereg-category"
+                class="w-full bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm text-base-200 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition">
+                <option value="">Select your category...</option>
+              </select>
+            </div>
+            <p id="bikereg-category-error" class="hidden mt-1.5 text-xs text-clay-400"></p>
+          </div>
+
+          <!-- Date / Time / Laps row -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-base-200 mb-1.5">Race Date</label>
+              <input type="date" name="race_date" id="race-date"
+                class="w-full bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm text-base-200 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-base-200 mb-1.5">Start Time</label>
+              <input type="time" name="race_time" id="race-time" value="09:00"
+                class="w-full bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm text-base-200 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-base-200 mb-1.5">Laps</label>
+              <input type="number" name="laps" id="laps" value="1" min="1" max="100"
+                class="w-full bg-base-800 border border-base-600/40 rounded-md px-4 py-2.5 text-sm text-base-200 focus:outline-none focus:ring-2 focus:ring-sand-500/40 focus:border-sand-500/40 transition">
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" id="submit-btn"
+            class="w-full bg-sand-600 hover:bg-sand-500 text-white font-semibold rounded-md py-3 text-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Analyze Race
+          </button>
+        </form>
+      </div>
+
+      <!-- Loading state -->
+      <div id="loading" class="hidden mt-6">
+        <div class="bg-base-900 border border-base-700/40 rounded-lg p-8 text-center">
+          <div class="inline-block animate-spin rounded-full h-8 w-8 border-2 border-base-600 border-t-sand-400 mb-4"></div>
+          <p class="text-base-200 text-sm">Analyzing route, fetching weather, and generating tactics...</p>
+          <p class="text-base-400 text-xs mt-1">This may take 15–30 seconds.</p>
+        </div>
+      </div>
+
+      <!-- Error state -->
+      <div id="error-msg" class="hidden mt-4">
+        <div class="bg-clay-600/15 border border-clay-500/30 rounded-md p-4 text-sm text-clay-300"></div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results-section" class="hidden space-y-6 mt-2">
+      <!-- Back button -->
+      <button id="back-btn" class="text-sm text-base-300 hover:text-base-100 transition flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        New analysis
+      </button>
+
+      <!-- Route summary -->
+      <div id="route-summary" class="bg-base-900 border border-base-700/40 rounded-lg p-6">
+        <h3 class="text-lg font-semibold mb-3 text-base-50">Course Overview</h3>
+        <div id="route-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center"></div>
+      </div>
+
+      <!-- Map + Race Plan side by side -->
+      <div id="map-plan-row" class="grid grid-cols-1 lg:grid-cols-5 lg:items-start gap-6">
+        <!-- Map column -->
+        <div class="lg:col-span-3 bg-base-900 border border-base-700/40 rounded-lg p-4">
+          <div id="map" class="h-[300px] lg:h-[500px] rounded-md overflow-hidden"></div>
+          <div class="flex items-center justify-between mt-3 px-2">
+            <div id="wind-legend" class="hidden items-center gap-3 text-xs text-base-300">
+              <span class="flex items-center gap-1"><span class="w-3 h-1.5 rounded-sm bg-sage-400 inline-block"></span> Tailwind</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-1.5 rounded-sm bg-clay-400 inline-block"></span> Headwind</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-1.5 rounded-sm bg-sand-400 inline-block"></span> Crosswind</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-1.5 rounded-sm bg-slate-400 inline-block"></span> Quartering</span>
+            </div>
+            <label id="wind-toggle-wrap" class="hidden items-center gap-2 text-xs text-base-300 cursor-pointer select-none ml-auto">
+              <span>Show wind</span>
+              <div class="relative">
+                <input type="checkbox" id="wind-toggle" class="sr-only peer">
+                <div class="w-8 h-4 bg-base-600 rounded-full peer-checked:bg-sand-600 transition"></div>
+                <div class="absolute top-0.5 left-0.5 w-3 h-3 bg-base-200 rounded-full peer-checked:translate-x-4 transition"></div>
+              </div>
+            </label>
+          </div>
+          <!-- Elevation profile -->
+          <div class="border-t border-base-700/40 mt-4 pt-4">
+            <h3 class="text-sm font-semibold mb-2 px-2 text-base-200">Elevation Profile</h3>
+            <div class="h-[140px]">
+              <canvas id="elevation-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Race Plan sidebar -->
+        <div id="race-plan-col" class="lg:col-span-2 flex flex-col min-h-0">
+          <div class="bg-base-900 border border-base-700/40 rounded-lg p-5 flex flex-col flex-1 min-h-0 overflow-hidden">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="text-lg font-semibold text-base-50">Race Plan</h3>
+              <button id="print-cue-btn" class="hidden text-xs font-medium text-base-300 hover:text-base-100 border border-base-600/40 hover:border-base-500 rounded-md px-3 py-1.5 transition">
+                Print cue sheet
+              </button>
+            </div>
+            <p id="tactics-summary" class="text-sm text-base-300 mb-4"></p>
+            <div id="tactics-plan-scroll" class="overflow-y-auto pr-1 plan-scroll flex-1 min-h-0">
+              <div id="tactics-plan" class="space-y-2"></div>
+              <div id="tactics-detailed-wrap" class="hidden mt-4">
+                <button id="tactics-detail-toggle" class="text-sm text-sand-400 hover:text-sand-300 transition">
+                  Show full analysis
+                </button>
+                <div id="tactics-detailed" class="hidden mt-3 prose prose-invert prose-sm max-w-none text-base-200 leading-relaxed border-t border-base-700/40 pt-4"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Climbs card -->
+      <div id="climbs-card" class="bg-base-900 border border-base-700/40 rounded-lg p-6 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold text-base-50">Climbs</h3>
+          <span id="climbs-count" class="text-xs text-base-400"></span>
+        </div>
+        <div id="climbs-content"></div>
+        <button id="climbs-toggle" class="hidden mt-3 text-sm text-sand-400 hover:text-sand-300 transition">
+          Show all
+        </button>
+      </div>
+
+      <!-- Weather card -->
+      <div id="weather-card" class="bg-base-900 border border-base-700/40 rounded-lg p-6 hidden">
+        <h3 class="text-lg font-semibold mb-3 text-base-50">Race Day Weather</h3>
+        <div id="weather-content"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="border-t border-base-700/30 mt-16 py-6 text-center text-xs text-base-500">
+    Plan Your Race &middot; Built for bike racers
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

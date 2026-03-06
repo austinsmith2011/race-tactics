@@ -1,0 +1,67 @@
+/* Minimal custom styles beyond Tailwind */
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+}
+
+#map {
+  background: #0c1018;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #1c2236;
+  color: #c8ccd6;
+  border-radius: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.leaflet-popup-tip {
+  background: #1c2236;
+}
+
+.leaflet-popup-content {
+  margin: 10px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3148;
+  border-radius: 2px;
+}
+
+/* Plan sidebar scroll */
+.plan-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.plan-scroll::-webkit-scrollbar-thumb {
+  background: #3d4560;
+  border-radius: 2px;
+}
+
+/* Highlight pulse for map marker */
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.highlight-pulse {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
+
+/* Active plan step */
+.plan-step {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.plan-step:hover,
+.plan-step.active {
+  background-color: rgba(200, 204, 214, 0.05);
+}
